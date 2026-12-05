@@ -27,6 +27,7 @@ namespace RealNightTerrors.Core
 
         [Header("Story & UI References")]
         [SerializeField] private DialogueSystem dialogueSystem;
+        [SerializeField] private PhoneUIController phoneUIController;
         [SerializeField] private Transform storeDialogueCamAnchor;
         [SerializeField] private Transform policeDialogueCamAnchor;
         [SerializeField] private Transform storeWomanTransform;
@@ -193,6 +194,7 @@ namespace RealNightTerrors.Core
             StopAllCoroutines();
 
             dialogueSystem?.HideImmediate();
+            phoneUIController?.HideImmediate();
             playerController?.SetMovementLocked(true);
             stalkerAI?.HoldPosition();
             gameTimer?.PauseTimer();
@@ -392,6 +394,41 @@ namespace RealNightTerrors.Core
 
             Debug.Log("[GameManager] Store dialogue finished.");
             OnStoreDialogueCompleted?.Invoke();
+
+            if (phoneUIController != null)
+            {
+                SetState(GameState.PhoneOverlay);
+                phoneUIController.ShowPhone(HandlePhoneLocationShared);
+            }
+            else
+            {
+                HandlePhoneLocationShared();
+            }
+        }
+
+        private void HandlePhoneLocationShared()
+        {
+            if (CurrentState == GameState.Lost)
+            {
+                return;
+            }
+
+            SetState(GameState.PoliceCutscene);
+
+            if (dialogueSystem != null)
+            {
+                dialogueSystem.StartDialogue(
+                    StoryScriptData.StoreWomanCallsPoliceLines,
+                    staticCameraAnchor: storeDialogueCamAnchor,
+                    returnCameraOnComplete: false,
+                    onComplete: () =>
+                    {
+                        Debug.Log("[GameManager] Store Woman called the police. Police arrival sequence will be completed in Milestone 4.");
+                        // Milestone 4.1 expands this into fade -> Police NPC capture -> safe walk home.
+                        followCamera?.ReturnToFollow(true);
+                        playerController?.SetMovementLocked(false);
+                    });
+            }
         }
 
         private void UpdateTriggerBeacons(bool suspicion, bool streetCross, bool localStore, bool home)
@@ -420,6 +457,7 @@ namespace RealNightTerrors.Core
             if (gameTimer == null) gameTimer = FindFirstObjectByType<GameTimer>();
             if (timerHUD == null) timerHUD = FindFirstObjectByType<TimerHUD>();
             if (dialogueSystem == null) dialogueSystem = FindFirstObjectByType<DialogueSystem>();
+            if (phoneUIController == null) phoneUIController = FindFirstObjectByType<PhoneUIController>();
         }
     }
 
