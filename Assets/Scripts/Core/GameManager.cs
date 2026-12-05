@@ -239,19 +239,31 @@ namespace RealNightTerrors.Core
 
         public void RestartCurrentScene()
         {
+            StopAllCoroutines();
             Time.timeScale = 1f;
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
             SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
         }
 
         public void ReturnToMainMenu()
         {
+            StopAllCoroutines();
             Time.timeScale = 1f;
-            if (SceneManager.sceneCountInBuildSettings > 1)
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+
+            if (Application.CanStreamedLevelBeLoaded("MainMenu"))
+            {
+                SceneManager.LoadScene("MainMenu");
+            }
+            else if (SceneManager.sceneCountInBuildSettings > 1)
             {
                 SceneManager.LoadScene(0);
             }
             else
             {
+                Debug.LogWarning("[GameManager] MainMenu scene is not in Build Settings; reloading current scene.");
                 SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
             }
         }

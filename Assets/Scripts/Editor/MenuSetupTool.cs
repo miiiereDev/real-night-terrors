@@ -34,7 +34,7 @@ namespace RealNightTerrors.Editor
 
             ScreenFader screenFader = BuildScreenFaderCanvas();
             BuildEndScreenCanvas(gameManager);
-            CleanupFallbackLosePanel(gameManager);
+            CleanupFallbackLosePanel();
 
             SerializedObject gmSo = new SerializedObject(gameManager);
             gmSo.FindProperty("screenFader").objectReferenceValue = screenFader;
@@ -43,6 +43,7 @@ namespace RealNightTerrors.Editor
             gmSo.ApplyModifiedPropertiesWithoutUndo();
 
             BuildMainMenuScene(sampleScene);
+            BuildSettingsSetupTool.SyncBuildSettings(true);
 
             AssetDatabase.SaveAssets();
             EditorSceneManager.MarkSceneDirty(sampleScene);
@@ -208,7 +209,7 @@ namespace RealNightTerrors.Editor
             eSo.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        private static void CleanupFallbackLosePanel(GameManager gameManager)
+        private static void CleanupFallbackLosePanel()
         {
             GameObject hud = GameObject.Find("HUD_Canvas");
             if (hud != null)
