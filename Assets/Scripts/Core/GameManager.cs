@@ -1,6 +1,8 @@
 using System;
+using System.Collections;
 using RealNightTerrors.AI;
 using RealNightTerrors.Player;
+using RealNightTerrors.Story;
 using RealNightTerrors.UI;
 using TMPro;
 using UnityEngine;
@@ -10,7 +12,7 @@ namespace RealNightTerrors.Core
 {
     /// <summary>
     /// Central state machine orchestrating player, camera, stalker AI, timer,
-    /// and win/lose transitions across Real Night Terrors.
+    /// linear story progression beats, and win/lose transitions across Real Night Terrors.
     /// </summary>
     public class GameManager : MonoBehaviour
     {
@@ -23,13 +25,30 @@ namespace RealNightTerrors.Core
         [SerializeField] private GameTimer gameTimer;
         [SerializeField] private TimerHUD timerHUD;
 
+        [Header("Story & UI References")]
+        [SerializeField] private DialogueSystem dialogueSystem;
+        [SerializeField] private Transform storeDialogueCamAnchor;
+        [SerializeField] private Transform policeDialogueCamAnchor;
+        [SerializeField] private Transform storeWomanTransform;
+        [SerializeField] private GameObject policeNpcObject;
+        [SerializeField] private float crosswalkCenterX = -41.0f;
+
+        [Header("Story Triggers")]
+        [SerializeField] private StoryTrigger suspicionTrigger;
+        [SerializeField] private StoryTrigger streetCrossTrigger;
+        [SerializeField] private StoryTrigger localStoreTrigger;
+        [SerializeField] private StoryTrigger homeSafeZoneTrigger;
+
         [Header("Milestone 2 Fallback Lose UI")]
         [SerializeField] private GameObject loseFallbackPanel;
         [SerializeField] private TMP_Text loseFallbackReasonText;
 
         [Header("Flow Mode")]
-        [Tooltip("Active in Milestone 2 for direct Stalker & Timer testing; disabled once Milestone 3 Exposition dialogue is wired.")]
-        [SerializeField] private bool startImmediateChase = true;
+        [Tooltip("Active in Milestone 2 for direct Stalker & Timer testing; disabled once Story Dialogue is wired.")]
+        [SerializeField] private bool startImmediateChase = false;
+
+        private bool hasCompletedSuspicion;
+        private bool isProcessingStreetCross;
 
         public GameState CurrentState { get; private set; } = GameState.Exposition;
         public string LastLoseReason { get; private set; }
@@ -43,6 +62,7 @@ namespace RealNightTerrors.Core
         public event Action<GameState> OnStateChanged;
         public event Action<string> OnGameLost;
         public event Action OnGameWon;
+        public event Action OnStoreDialogueCompleted;
 
         private void Awake()
         {
@@ -75,7 +95,12 @@ namespace RealNightTerrors.Core
                 loseFallbackPanel.SetActive(false);
             }
 
-            if (startImmediateChase)
+            if (policeNpcObject != null)
+            {
+                policeNpcObject.SetActive(false);
+            }
+
+            if (startImmediateChase || dialogueSystem == null)
             {
                 SetState(GameState.WalkingSuspicion);
                 playerController?.SetMovementLocked(false);
@@ -83,6 +108,11 @@ namespace RealNightTerrors.Core
                 gameTimer?.StartTimer();
                 timerHUD?.SetVisible(true);
                 stalkerAI?.StartFollowing();
+                UpdateTriggerBeacons(suspicion: true, streetCross: false, localStore: false, home: false);
+            }
+            else
+            {
+                BeginExposition();
             }
         }
 
@@ -110,6 +140,47 @@ namespace RealNightTerrors.Core
             OnStateChanged?.Invoke(newState);
         }
 
+        public bool CanTriggerBeat(StoryBeatId beatId)
+        {
+            if (CurrentState == GameState.Lost || CurrentState == GameState.Won)
+            {
+                return false;
+            }
+
+            switch (beatId)
+            {
+                case StoryBeatId.Suspicion:
+                    return CurrentState == GameState.WalkingSuspicion && !hasCompletedSuspicion;
+                case StoryBeatId.StreetCross:
+                    return CurrentState == GameState.WalkingSuspicion && !isProcessingStreetCross;
+                case StoryBeatId.LocalStore:
+                    return CurrentState == GameState.StreetCrossed;
+                case StoryBeatId.HomeSafeZone:
+                    return CurrentState == GameState.SafeWalkHome;
+                default:
+                    return false;
+            }
+        }
+
+        public void HandleStoryTrigger(StoryBeatId beatId)
+        {
+            switch (beatId)
+            {
+                case StoryBeatId.Suspicion:
+                    HandleSuspicionBeat();
+                    break;
+                case StoryBeatId.StreetCross:
+                    StartCoroutine(ConfirmStalkerCrossingRoutine());
+                    break;
+                case StoryBeatId.LocalStore:
+                    HandleLocalStoreBeat();
+                    break;
+                case StoryBeatId.HomeSafeZone:
+                    TriggerWin();
+                    break;
+            }
+        }
+
         public void TriggerLose(string reason)
         {
             if (CurrentState == GameState.Lost || CurrentState == GameState.Won)
@@ -119,7 +190,9 @@ namespace RealNightTerrors.Core
 
             LastLoseReason = reason;
             SetState(GameState.Lost);
+            StopAllCoroutines();
 
+            dialogueSystem?.HideImmediate();
             playerController?.SetMovementLocked(true);
             stalkerAI?.HoldPosition();
             gameTimer?.PauseTimer();
@@ -152,6 +225,7 @@ namespace RealNightTerrors.Core
             gameTimer?.StopTimer();
             timerHUD?.SetVisible(false);
             followCamera?.SetCursorLocked(false);
+            UpdateTriggerBeacons(false, false, false, false);
 
             Debug.Log("[GameManager] Win triggered: Arrived safely home.");
             OnGameWon?.Invoke();
@@ -176,6 +250,158 @@ namespace RealNightTerrors.Core
             }
         }
 
+        private void BeginExposition()
+        {
+            SetState(GameState.Exposition);
+            hasCompletedSuspicion = false;
+            isProcessingStreetCross = false;
+
+            playerController?.SetMovementLocked(true);
+            stalkerAI?.HoldPosition();
+            gameTimer?.ResetTimer();
+            timerHUD?.SetVisible(false);
+            UpdateTriggerBeacons(false, false, false, false);
+
+            dialogueSystem.StartDialogue(
+                StoryScriptData.ExpositionLines,
+                staticCameraAnchor: null,
+                returnCameraOnComplete: false,
+                onComplete: () =>
+                {
+                    if (CurrentState == GameState.Lost) return;
+
+                    SetState(GameState.WalkingSuspicion);
+                    playerController?.SetMovementLocked(false);
+                    followCamera?.SetCursorLocked(true);
+                    gameTimer?.StartTimer();
+                    timerHUD?.SetVisible(true);
+                    stalkerAI?.StartFollowing();
+                    UpdateTriggerBeacons(suspicion: true, streetCross: false, localStore: false, home: false);
+                });
+        }
+
+        private void HandleSuspicionBeat()
+        {
+            hasCompletedSuspicion = true;
+            gameTimer?.PauseTimer();
+            stalkerAI?.HoldPosition();
+
+            dialogueSystem.StartDialogue(
+                StoryScriptData.SuspicionLines,
+                staticCameraAnchor: null,
+                returnCameraOnComplete: false,
+                onComplete: () =>
+                {
+                    if (CurrentState == GameState.Lost) return;
+
+                    playerController?.SetMovementLocked(false);
+                    followCamera?.SetCursorLocked(true);
+                    gameTimer?.ResumeTimer();
+                    stalkerAI?.StartFollowing();
+                    UpdateTriggerBeacons(suspicion: false, streetCross: true, localStore: false, home: false);
+                });
+        }
+
+        private IEnumerator ConfirmStalkerCrossingRoutine()
+        {
+            isProcessingStreetCross = true;
+            hasCompletedSuspicion = true;
+            suspicionTrigger?.SetBeaconActive(false);
+
+            float waitElapsed = 0f;
+            const float maxWaitSeconds = 2.5f;
+            while (waitElapsed < maxWaitSeconds)
+            {
+                if (CurrentState == GameState.Lost || CurrentState == GameState.Won)
+                {
+                    isProcessingStreetCross = false;
+                    yield break;
+                }
+
+                if (stalkerAI != null && stalkerAI.HasCrossedToWestSide(crosswalkCenterX))
+                {
+                    break;
+                }
+
+                waitElapsed += Time.deltaTime;
+                yield return null;
+            }
+
+            if (CurrentState == GameState.Lost || CurrentState == GameState.Won)
+            {
+                isProcessingStreetCross = false;
+                yield break;
+            }
+
+            SetState(GameState.StreetCrossed);
+            isProcessingStreetCross = false;
+
+            gameTimer?.PauseTimer();
+            stalkerAI?.HoldPosition();
+
+            dialogueSystem.StartDialogue(
+                StoryScriptData.StreetCrossConfirmedLines,
+                staticCameraAnchor: null,
+                returnCameraOnComplete: false,
+                onComplete: () =>
+                {
+                    if (CurrentState == GameState.Lost) return;
+
+                    playerController?.SetMovementLocked(false);
+                    followCamera?.SetCursorLocked(true);
+                    gameTimer?.ResumeTimer();
+                    stalkerAI?.StartFollowing();
+                    UpdateTriggerBeacons(suspicion: false, streetCross: false, localStore: true, home: false);
+                });
+        }
+
+        private void HandleLocalStoreBeat()
+        {
+            SetState(GameState.StoreCutscene);
+            gameTimer?.PauseTimer();
+            stalkerAI?.HoldPosition();
+            UpdateTriggerBeacons(false, false, false, false);
+
+            if (stalkerAI != null && Vector3.Distance(stalkerAI.transform.position, new Vector3(-42.5f, 0.05f, 56.2f)) < 11f)
+            {
+                stalkerAI.transform.SetPositionAndRotation(new Vector3(-45.5f, 0.05f, 44.0f), Quaternion.identity);
+            }
+
+            if (playerController != null)
+            {
+                Vector3 stagePos = new Vector3(-42.5f, 0.05f, 56.2f);
+                Quaternion facingRot = storeWomanTransform != null
+                    ? Quaternion.LookRotation((storeWomanTransform.position - stagePos).WithYZero().normalized, Vector3.up)
+                    : Quaternion.LookRotation(Vector3.forward, Vector3.up);
+                playerController.TeleportTo(stagePos, facingRot);
+            }
+
+            dialogueSystem.StartDialogue(
+                StoryScriptData.StoreWomanHelpLines,
+                staticCameraAnchor: storeDialogueCamAnchor,
+                returnCameraOnComplete: false,
+                onComplete: OnStoreDialogueFinished);
+        }
+
+        private void OnStoreDialogueFinished()
+        {
+            if (CurrentState == GameState.Lost)
+            {
+                return;
+            }
+
+            Debug.Log("[GameManager] Store dialogue finished.");
+            OnStoreDialogueCompleted?.Invoke();
+        }
+
+        private void UpdateTriggerBeacons(bool suspicion, bool streetCross, bool localStore, bool home)
+        {
+            suspicionTrigger?.SetBeaconActive(suspicion);
+            streetCrossTrigger?.SetBeaconActive(streetCross);
+            localStoreTrigger?.SetBeaconActive(localStore);
+            homeSafeZoneTrigger?.SetBeaconActive(home);
+        }
+
         private void HandlePlayerCaught()
         {
             TriggerLose("The stalker caught up to you before you could reach help.");
@@ -193,6 +419,16 @@ namespace RealNightTerrors.Core
             if (stalkerAI == null) stalkerAI = FindFirstObjectByType<StalkerAI>();
             if (gameTimer == null) gameTimer = FindFirstObjectByType<GameTimer>();
             if (timerHUD == null) timerHUD = FindFirstObjectByType<TimerHUD>();
+            if (dialogueSystem == null) dialogueSystem = FindFirstObjectByType<DialogueSystem>();
+        }
+    }
+
+    internal static class Vector3Extensions
+    {
+        public static Vector3 WithYZero(this Vector3 v)
+        {
+            v.y = 0f;
+            return v.sqrMagnitude > 0.0001f ? v : Vector3.forward;
         }
     }
 }
