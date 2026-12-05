@@ -28,6 +28,7 @@ namespace RealNightTerrors.Core
         [Header("Story & UI References")]
         [SerializeField] private DialogueSystem dialogueSystem;
         [SerializeField] private PhoneUIController phoneUIController;
+        [SerializeField] private ScreenFader screenFader;
         [SerializeField] private Transform storeDialogueCamAnchor;
         [SerializeField] private Transform policeDialogueCamAnchor;
         [SerializeField] private Transform storeWomanTransform;
@@ -91,6 +92,8 @@ namespace RealNightTerrors.Core
 
         private void Start()
         {
+            screenFader?.SetAlphaImmediate(0f);
+
             if (loseFallbackPanel != null)
             {
                 loseFallbackPanel.SetActive(false);
@@ -195,6 +198,7 @@ namespace RealNightTerrors.Core
 
             dialogueSystem?.HideImmediate();
             phoneUIController?.HideImmediate();
+            screenFader?.SetAlphaImmediate(0f);
             playerController?.SetMovementLocked(true);
             stalkerAI?.HoldPosition();
             gameTimer?.PauseTimer();
@@ -423,12 +427,111 @@ namespace RealNightTerrors.Core
                     returnCameraOnComplete: false,
                     onComplete: () =>
                     {
-                        Debug.Log("[GameManager] Store Woman called the police. Police arrival sequence will be completed in Milestone 4.");
-                        // Milestone 4.1 expands this into fade -> Police NPC capture -> safe walk home.
-                        followCamera?.ReturnToFollow(true);
-                        playerController?.SetMovementLocked(false);
+                        if (CurrentState != GameState.Lost)
+                        {
+                            StartCoroutine(PoliceArrivalAndCaptureRoutine());
+                        }
                     });
             }
+            else
+            {
+                StartCoroutine(PoliceArrivalAndCaptureRoutine());
+            }
+        }
+
+        private IEnumerator PoliceArrivalAndCaptureRoutine()
+        {
+            playerController?.SetMovementLocked(true);
+
+            if (screenFader != null)
+            {
+                yield return screenFader.FadeOut(0.75f);
+            }
+
+            if (CurrentState == GameState.Lost)
+            {
+                yield break;
+            }
+
+            // Stage exterior police arrival outside Police_station_prefab
+            Vector3 policePos = new Vector3(-73.5f, 0.05f, 52.5f);
+            if (policeNpcObject != null)
+            {
+                policeNpcObject.SetActive(true);
+                policeNpcObject.transform.SetPositionAndRotation(policePos, Quaternion.Euler(0f, 90f, 0f));
+            }
+
+            if (stalkerAI != null)
+            {
+                stalkerAI.Capture(new Vector3(-74.8f, 0.05f, 51.2f), Quaternion.Euler(0f, 35f, 0f));
+            }
+
+            if (playerController != null)
+            {
+                Vector3 mcPos = new Vector3(-71.8f, 0.05f, 53.3f);
+                Vector3 lookTarget = policeNpcObject != null ? policeNpcObject.transform.position : policePos;
+                Quaternion mcRot = Quaternion.LookRotation((lookTarget - mcPos).WithYZero().normalized, Vector3.up);
+                playerController.TeleportTo(mcPos, mcRot);
+            }
+
+            if (policeDialogueCamAnchor != null)
+            {
+                followCamera?.EnterStaticAngle(policeDialogueCamAnchor);
+            }
+
+            if (screenFader != null)
+            {
+                yield return screenFader.FadeIn(0.75f);
+            }
+
+            if (dialogueSystem != null)
+            {
+                bool policeDialogueDone = false;
+                dialogueSystem.StartDialogue(
+                    StoryScriptData.PoliceArrivalLines,
+                    staticCameraAnchor: policeDialogueCamAnchor,
+                    returnCameraOnComplete: false,
+                    onComplete: () => policeDialogueDone = true);
+
+                yield return new WaitUntil(() => policeDialogueDone || CurrentState == GameState.Lost);
+            }
+
+            if (CurrentState == GameState.Lost)
+            {
+                yield break;
+            }
+
+            if (screenFader != null)
+            {
+                yield return screenFader.FadeOut(0.75f);
+                yield return screenFader.ShowNarration(StoryScriptData.PoliceEscortNarration, 0.6f, 6.0f);
+            }
+
+            // Threat neutralized: remove captured stalker, stop/hide timer, stage MC for safe walk home
+            if (stalkerAI != null)
+            {
+                stalkerAI.gameObject.SetActive(false);
+            }
+
+            gameTimer?.StopTimer();
+            timerHUD?.SetVisible(false);
+
+            if (playerController != null)
+            {
+                playerController.TeleportTo(new Vector3(-71.8f, 0.05f, 60.0f), Quaternion.identity);
+            }
+
+            followCamera?.AlignBehindTarget();
+            followCamera?.ReturnToFollow(true);
+
+            if (screenFader != null)
+            {
+                yield return screenFader.FadeIn(0.75f);
+            }
+
+            SetState(GameState.SafeWalkHome);
+            playerController?.SetMovementLocked(false);
+            UpdateTriggerBeacons(suspicion: false, streetCross: false, localStore: false, home: true);
         }
 
         private void UpdateTriggerBeacons(bool suspicion, bool streetCross, bool localStore, bool home)
@@ -458,6 +561,7 @@ namespace RealNightTerrors.Core
             if (timerHUD == null) timerHUD = FindFirstObjectByType<TimerHUD>();
             if (dialogueSystem == null) dialogueSystem = FindFirstObjectByType<DialogueSystem>();
             if (phoneUIController == null) phoneUIController = FindFirstObjectByType<PhoneUIController>();
+            if (screenFader == null) screenFader = FindFirstObjectByType<ScreenFader>();
         }
     }
 
