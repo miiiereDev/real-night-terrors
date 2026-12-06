@@ -312,21 +312,30 @@ namespace RealNightTerrors.Core
             gameTimer?.PauseTimer();
             stalkerAI?.HoldPosition();
 
-            dialogueSystem.StartDialogue(
-                StoryScriptData.SuspicionLines,
-                staticCameraAnchor: null,
-                returnCameraOnComplete: false,
-                onComplete: () =>
-                {
-                    if (CurrentState == GameState.Lost) return;
+            System.Action onComplete = () =>
+            {
+                if (CurrentState == GameState.Lost) return;
 
-                    playerController?.SetMovementLocked(false);
-                    followCamera?.SetCursorLocked(true);
-                    gameTimer?.ResumeTimer();
-                    stalkerAI?.StartFollowing();
-                    SetObjective("Cross the street to check if he is following");
-                    UpdateTriggerBeacons(suspicion: false, streetCross: true, localStore: false, home: false);
-                });
+                playerController?.SetMovementLocked(false);
+                followCamera?.SetCursorLocked(true);
+                gameTimer?.ResumeTimer();
+                stalkerAI?.StartFollowing();
+                SetObjective("Cross the street to check if he is following");
+                UpdateTriggerBeacons(suspicion: false, streetCross: true, localStore: false, home: false);
+            };
+
+            if (dialogueSystem != null)
+            {
+                dialogueSystem.StartDialogue(
+                    StoryScriptData.SuspicionLines,
+                    staticCameraAnchor: null,
+                    returnCameraOnComplete: false,
+                    onComplete: onComplete);
+            }
+            else
+            {
+                onComplete();
+            }
         }
 
         private IEnumerator ConfirmStalkerCrossingRoutine()
@@ -366,21 +375,30 @@ namespace RealNightTerrors.Core
             gameTimer?.PauseTimer();
             stalkerAI?.HoldPosition();
 
-            dialogueSystem.StartDialogue(
-                StoryScriptData.StreetCrossConfirmedLines,
-                staticCameraAnchor: null,
-                returnCameraOnComplete: false,
-                onComplete: () =>
-                {
-                    if (CurrentState == GameState.Lost) return;
+            System.Action onComplete = () =>
+            {
+                if (CurrentState == GameState.Lost) return;
 
-                    playerController?.SetMovementLocked(false);
-                    followCamera?.SetCursorLocked(true);
-                    gameTimer?.ResumeTimer();
-                    stalkerAI?.StartFollowing();
-                    SetObjective("Head to the lit local store ahead and find help");
-                    UpdateTriggerBeacons(suspicion: false, streetCross: false, localStore: true, home: false);
-                });
+                playerController?.SetMovementLocked(false);
+                followCamera?.SetCursorLocked(true);
+                gameTimer?.ResumeTimer();
+                stalkerAI?.StartFollowing();
+                SetObjective("Head to the lit local store ahead and find help");
+                UpdateTriggerBeacons(suspicion: false, streetCross: false, localStore: true, home: false);
+            };
+
+            if (dialogueSystem != null)
+            {
+                dialogueSystem.StartDialogue(
+                    StoryScriptData.StreetCrossConfirmedLines,
+                    staticCameraAnchor: null,
+                    returnCameraOnComplete: false,
+                    onComplete: onComplete);
+            }
+            else
+            {
+                onComplete();
+            }
         }
 
         private void HandleLocalStoreBeat()
@@ -405,11 +423,18 @@ namespace RealNightTerrors.Core
                 playerController.TeleportTo(stagePos, facingRot);
             }
 
-            dialogueSystem.StartDialogue(
-                StoryScriptData.StoreWomanHelpLines,
-                staticCameraAnchor: storeDialogueCamAnchor,
-                returnCameraOnComplete: false,
-                onComplete: OnStoreDialogueFinished);
+            if (dialogueSystem != null)
+            {
+                dialogueSystem.StartDialogue(
+                    StoryScriptData.StoreWomanHelpLines,
+                    staticCameraAnchor: storeDialogueCamAnchor,
+                    returnCameraOnComplete: false,
+                    onComplete: OnStoreDialogueFinished);
+            }
+            else
+            {
+                OnStoreDialogueFinished();
+            }
         }
 
         private void OnStoreDialogueFinished()

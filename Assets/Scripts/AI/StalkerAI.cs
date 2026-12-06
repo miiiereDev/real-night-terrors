@@ -203,7 +203,7 @@ namespace RealNightTerrors.AI
 
         private void UpdateFacing()
         {
-            Vector3 lookDir = agent.velocity;
+            Vector3 lookDir = (agent != null && agent.enabled) ? agent.velocity : Vector3.zero;
             lookDir.y = 0f;
 
             if (lookDir.sqrMagnitude < 0.01f && targetPlayer != null)

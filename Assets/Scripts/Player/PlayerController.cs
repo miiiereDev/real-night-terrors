@@ -53,6 +53,11 @@ namespace RealNightTerrors.Player
 
         private void Update()
         {
+            if (controller == null || !controller.enabled)
+            {
+                return;
+            }
+
             ApplyGravityTick();
 
             if (IsMovementLocked)

@@ -162,7 +162,9 @@ namespace RealNightTerrors.UI
             {
                 bodyText.text = line.text ?? string.Empty;
                 bodyText.ForceMeshUpdate();
-                totalCharacters = bodyText.textInfo.characterCount;
+                totalCharacters = (bodyText.textInfo != null && bodyText.textInfo.characterCount > 0)
+                    ? bodyText.textInfo.characterCount
+                    : bodyText.text.Length;
                 revealProgress = 0f;
                 bodyText.maxVisibleCharacters = 0;
                 isTyping = totalCharacters > 0;
