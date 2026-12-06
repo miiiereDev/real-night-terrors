@@ -64,10 +64,95 @@ namespace RealNightTerrors.Editor
             gmSo.FindProperty("startImmediateChase").boolValue = false;
             gmSo.ApplyModifiedPropertiesWithoutUndo();
 
+            BuildObjectiveTrackerHud(gameManager);
+
             AssetDatabase.SaveAssets();
             EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
 
-            Debug.Log("[UISetupTool] StoryTriggers, Dialogue_Canvas (with Four-Finger Signal card), and Phone_Canvas built and wired. Press Ctrl+S to save SampleScene.");
+            Debug.Log("[UISetupTool] StoryTriggers, Dialogue_Canvas (with Four-Finger Signal card), Phone_Canvas, and ObjectiveHUD built and wired. Press Ctrl+S to save SampleScene.");
+        }
+
+        [MenuItem("Tools/Real Night Terrors/5 - Add Objective Tracker HUD")]
+        public static void BuildObjectiveTrackerHudMenu()
+        {
+            GameManager gameManager = Object.FindFirstObjectByType<GameManager>();
+            if (gameManager == null)
+            {
+                Debug.LogError("[UISetupTool] Missing GameManager in active scene. Open SampleScene.unity first.");
+                return;
+            }
+
+            BuildObjectiveTrackerHud(gameManager);
+            AssetDatabase.SaveAssets();
+            EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
+            Debug.Log("[UISetupTool] Objective Tracker HUD added and wired to GameManager. Press Ctrl+S to save SampleScene.");
+        }
+
+        private static ObjectiveHUD BuildObjectiveTrackerHud(GameManager gameManager)
+        {
+            Transform uiRoot = GetOrCreateUIRoot();
+            Transform hudTr = uiRoot.Find("HUD_Canvas");
+            GameObject hudObj = hudTr != null ? hudTr.gameObject : CreateCanvas("HUD_Canvas", uiRoot, sortingOrder: 10);
+
+            Transform existingPanel = hudObj.transform.Find("ObjectivePanel");
+            if (existingPanel != null)
+            {
+                Object.DestroyImmediate(existingPanel.gameObject);
+            }
+
+            GameObject objPanel = CreateUIObject("ObjectivePanel", hudObj.transform);
+            RectTransform objRect = objPanel.GetComponent<RectTransform>();
+            objRect.anchorMin = new Vector2(0f, 1f);
+            objRect.anchorMax = new Vector2(0f, 1f);
+            objRect.pivot = new Vector2(0f, 1f);
+            objRect.anchoredPosition = new Vector2(28f, -24f);
+            objRect.sizeDelta = new Vector2(480f, 88f);
+            objPanel.AddComponent<Image>().color = new Color(0.05f, 0.07f, 0.12f, 0.84f);
+
+            CanvasGroup cg = objPanel.AddComponent<CanvasGroup>();
+            cg.alpha = 0f;
+            cg.blocksRaycasts = false;
+
+            GameObject accent = CreateUIObject("LeftAccentBar", objPanel.transform);
+            RectTransform accentRect = accent.GetComponent<RectTransform>();
+            accentRect.anchorMin = new Vector2(0f, 0f);
+            accentRect.anchorMax = new Vector2(0f, 1f);
+            accentRect.pivot = new Vector2(0f, 0.5f);
+            accentRect.sizeDelta = new Vector2(5f, 0f);
+            accent.AddComponent<Image>().color = new Color(0.95f, 0.68f, 0.25f, 1f);
+
+            TMP_Text headerLabel = CreateTMPText("ObjectiveHeader", objPanel.transform, "CURRENT OBJECTIVE", 12f, FontStyles.Bold, new Color(1.0f, 0.78f, 0.34f, 1f));
+            RectTransform hRect = headerLabel.rectTransform;
+            hRect.anchorMin = new Vector2(0f, 1f);
+            hRect.anchorMax = new Vector2(1f, 1f);
+            hRect.pivot = new Vector2(0.5f, 1f);
+            hRect.anchoredPosition = new Vector2(8f, -10f);
+            hRect.sizeDelta = new Vector2(-36f, 20f);
+            headerLabel.alignment = TextAlignmentOptions.MidlineLeft;
+
+            TMP_Text objText = CreateTMPText("ObjectiveText", objPanel.transform, "Walk home along the street", 19f, FontStyles.Normal, Color.white);
+            RectTransform tRect = objText.rectTransform;
+            tRect.anchorMin = new Vector2(0f, 0f);
+            tRect.anchorMax = new Vector2(1f, 1f);
+            tRect.offsetMin = new Vector2(22f, 10f);
+            tRect.offsetMax = new Vector2(-16f, -32f);
+            objText.alignment = TextAlignmentOptions.TopLeft;
+            objText.textWrappingMode = TextWrappingModes.Normal;
+
+            ObjectiveHUD objectiveHUD = objPanel.AddComponent<ObjectiveHUD>();
+            SerializedObject oSo = new SerializedObject(objectiveHUD);
+            oSo.FindProperty("gameManager").objectReferenceValue = gameManager;
+            oSo.FindProperty("objectiveContainer").objectReferenceValue = objPanel;
+            oSo.FindProperty("canvasGroup").objectReferenceValue = cg;
+            oSo.FindProperty("objectiveText").objectReferenceValue = objText;
+            oSo.ApplyModifiedPropertiesWithoutUndo();
+
+            SerializedObject gmSo = new SerializedObject(gameManager);
+            gmSo.FindProperty("objectiveHUD").objectReferenceValue = objectiveHUD;
+            gmSo.ApplyModifiedPropertiesWithoutUndo();
+
+            objPanel.SetActive(false);
+            return objectiveHUD;
         }
 
         private static Material EnsureBeaconMaterial()

@@ -24,6 +24,7 @@ namespace RealNightTerrors.Core
         [SerializeField] private StalkerAI stalkerAI;
         [SerializeField] private GameTimer gameTimer;
         [SerializeField] private TimerHUD timerHUD;
+        [SerializeField] private ObjectiveHUD objectiveHUD;
 
         [Header("Story & UI References")]
         [SerializeField] private DialogueSystem dialogueSystem;
@@ -54,6 +55,7 @@ namespace RealNightTerrors.Core
 
         public GameState CurrentState { get; private set; } = GameState.Exposition;
         public string LastLoseReason { get; private set; }
+        public string CurrentObjective { get; private set; }
 
         public PlayerController PlayerController => playerController;
         public FollowCamera FollowCamera => followCamera;
@@ -65,6 +67,7 @@ namespace RealNightTerrors.Core
         public event Action<string> OnGameLost;
         public event Action OnGameWon;
         public event Action OnStoreDialogueCompleted;
+        public event Action<string> OnObjectiveChanged;
 
         private void Awake()
         {
@@ -112,6 +115,7 @@ namespace RealNightTerrors.Core
                 gameTimer?.StartTimer();
                 timerHUD?.SetVisible(true);
                 stalkerAI?.StartFollowing();
+                SetObjective("Walk home along the street");
                 UpdateTriggerBeacons(suspicion: true, streetCross: false, localStore: false, home: false);
             }
             else
@@ -195,6 +199,7 @@ namespace RealNightTerrors.Core
             LastLoseReason = reason;
             SetState(GameState.Lost);
             StopAllCoroutines();
+            SetObjective(string.Empty);
 
             dialogueSystem?.HideImmediate();
             phoneUIController?.HideImmediate();
@@ -226,6 +231,7 @@ namespace RealNightTerrors.Core
             }
 
             SetState(GameState.Won);
+            SetObjective(string.Empty);
 
             playerController?.SetMovementLocked(true);
             gameTimer?.StopTimer();
@@ -278,6 +284,7 @@ namespace RealNightTerrors.Core
             stalkerAI?.HoldPosition();
             gameTimer?.ResetTimer();
             timerHUD?.SetVisible(false);
+            SetObjective(string.Empty);
             UpdateTriggerBeacons(false, false, false, false);
 
             dialogueSystem.StartDialogue(
@@ -294,6 +301,7 @@ namespace RealNightTerrors.Core
                     gameTimer?.StartTimer();
                     timerHUD?.SetVisible(true);
                     stalkerAI?.StartFollowing();
+                    SetObjective("Walk home along the street");
                     UpdateTriggerBeacons(suspicion: true, streetCross: false, localStore: false, home: false);
                 });
         }
@@ -316,6 +324,7 @@ namespace RealNightTerrors.Core
                     followCamera?.SetCursorLocked(true);
                     gameTimer?.ResumeTimer();
                     stalkerAI?.StartFollowing();
+                    SetObjective("Cross the street to check if he is following");
                     UpdateTriggerBeacons(suspicion: false, streetCross: true, localStore: false, home: false);
                 });
         }
@@ -369,6 +378,7 @@ namespace RealNightTerrors.Core
                     followCamera?.SetCursorLocked(true);
                     gameTimer?.ResumeTimer();
                     stalkerAI?.StartFollowing();
+                    SetObjective("Head to the lit local store ahead and find help");
                     UpdateTriggerBeacons(suspicion: false, streetCross: false, localStore: true, home: false);
                 });
         }
@@ -376,6 +386,7 @@ namespace RealNightTerrors.Core
         private void HandleLocalStoreBeat()
         {
             SetState(GameState.StoreCutscene);
+            SetObjective("Ask the woman outside the store for help");
             gameTimer?.PauseTimer();
             stalkerAI?.HoldPosition();
             UpdateTriggerBeacons(false, false, false, false);
@@ -414,6 +425,7 @@ namespace RealNightTerrors.Core
             if (phoneUIController != null)
             {
                 SetState(GameState.PhoneOverlay);
+                SetObjective("Share your live location with your friends");
                 phoneUIController.ShowPhone(HandlePhoneLocationShared);
             }
             else
@@ -430,6 +442,7 @@ namespace RealNightTerrors.Core
             }
 
             SetState(GameState.PoliceCutscene);
+            SetObjective("Wait for the police to arrive");
 
             if (dialogueSystem != null)
             {
@@ -498,6 +511,7 @@ namespace RealNightTerrors.Core
 
             if (dialogueSystem != null)
             {
+                SetObjective("Speak with the police officer");
                 bool policeDialogueDone = false;
                 dialogueSystem.StartDialogue(
                     StoryScriptData.PoliceArrivalLines,
@@ -542,8 +556,16 @@ namespace RealNightTerrors.Core
             }
 
             SetState(GameState.SafeWalkHome);
+            SetObjective("Walk safely home");
             playerController?.SetMovementLocked(false);
             UpdateTriggerBeacons(suspicion: false, streetCross: false, localStore: false, home: true);
+        }
+
+        private void SetObjective(string text)
+        {
+            CurrentObjective = text;
+            objectiveHUD?.SetObjective(text);
+            OnObjectiveChanged?.Invoke(text);
         }
 
         private void UpdateTriggerBeacons(bool suspicion, bool streetCross, bool localStore, bool home)
@@ -571,6 +593,7 @@ namespace RealNightTerrors.Core
             if (stalkerAI == null) stalkerAI = FindFirstObjectByType<StalkerAI>();
             if (gameTimer == null) gameTimer = FindFirstObjectByType<GameTimer>();
             if (timerHUD == null) timerHUD = FindFirstObjectByType<TimerHUD>();
+            if (objectiveHUD == null) objectiveHUD = FindFirstObjectByType<ObjectiveHUD>();
             if (dialogueSystem == null) dialogueSystem = FindFirstObjectByType<DialogueSystem>();
             if (phoneUIController == null) phoneUIController = FindFirstObjectByType<PhoneUIController>();
             if (screenFader == null) screenFader = FindFirstObjectByType<ScreenFader>();
