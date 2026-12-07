@@ -1,4 +1,5 @@
 using System;
+using RealNightTerrors.Core;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -105,6 +106,8 @@ namespace RealNightTerrors.UI
 
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
+
+            AudioManager.Instance?.PlayPhoneNotif();
         }
 
         public void HideImmediate()
@@ -145,10 +148,14 @@ namespace RealNightTerrors.UI
             {
                 continueButton.gameObject.SetActive(true);
             }
+
+            AudioManager.Instance?.PlayPhoneNotif();
         }
 
         private void HandleContinueClicked()
         {
+            AudioManager.Instance?.PlayClick();
+
             if (phoneOverlayRoot != null)
             {
                 phoneOverlayRoot.SetActive(false);

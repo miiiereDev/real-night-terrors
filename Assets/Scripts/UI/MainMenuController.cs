@@ -1,3 +1,4 @@
+using RealNightTerrors.Core;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -49,6 +50,7 @@ namespace RealNightTerrors.UI
 
         public void OnPlayClicked()
         {
+            AudioManager.Instance?.PlayClick();
             Time.timeScale = 1f;
             if (Application.CanStreamedLevelBeLoaded(gameSceneName))
             {
@@ -66,17 +68,20 @@ namespace RealNightTerrors.UI
 
         public void OnHowToPlayClicked()
         {
+            AudioManager.Instance?.PlayClick();
             if (mainPanel != null) mainPanel.SetActive(false);
             if (howToPlayPanel != null) howToPlayPanel.SetActive(true);
         }
 
         public void OnBackClicked()
         {
+            AudioManager.Instance?.PlayClick();
             ShowMainPanel();
         }
 
         public void OnQuitClicked()
         {
+            AudioManager.Instance?.PlayClick();
 #if UNITY_EDITOR
             UnityEditor.EditorApplication.isPlaying = false;
 #else

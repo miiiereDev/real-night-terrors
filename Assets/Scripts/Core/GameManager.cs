@@ -241,6 +241,7 @@ namespace RealNightTerrors.Core
             dialogueSystem?.HideImmediate();
             phoneUIController?.HideImmediate();
             screenFader?.SetAlphaImmediate(0f);
+            AudioManager.Instance?.SetPoliceRadioActive(false);
             playerController?.SetMovementLocked(true);
             stalkerAI?.HoldPosition();
             gameTimer?.PauseTimer();
@@ -269,6 +270,7 @@ namespace RealNightTerrors.Core
 
             SetState(GameState.Won);
             SetObjective(string.Empty);
+            AudioManager.Instance?.SetPoliceRadioActive(false);
 
             playerController?.SetMovementLocked(true);
             gameTimer?.StopTimer();
@@ -505,6 +507,7 @@ namespace RealNightTerrors.Core
 
             SetState(GameState.PoliceCutscene);
             SetObjective("Wait for the police to arrive");
+            AudioManager.Instance?.PlayDial();
 
             if (dialogueSystem != null)
             {
@@ -529,6 +532,7 @@ namespace RealNightTerrors.Core
         private IEnumerator PoliceArrivalAndCaptureRoutine()
         {
             playerController?.SetMovementLocked(true);
+            AudioManager.Instance?.SetPoliceRadioActive(true);
 
             if (screenFader != null)
             {
@@ -571,6 +575,8 @@ namespace RealNightTerrors.Core
                 yield return screenFader.FadeIn(0.75f);
             }
 
+            AudioManager.Instance?.PlayWalkieTalkie();
+
             if (dialogueSystem != null)
             {
                 SetObjective("Speak with the police officer");
@@ -591,9 +597,12 @@ namespace RealNightTerrors.Core
 
             if (screenFader != null)
             {
+                AudioManager.Instance?.PlayWalkieTalkie();
                 yield return screenFader.FadeOut(0.75f);
                 yield return screenFader.ShowNarration(StoryScriptData.PoliceEscortNarration, 0.6f, 6.0f);
             }
+
+            AudioManager.Instance?.SetPoliceRadioActive(false);
 
             // Threat neutralized: remove captured stalker, stop/hide timer, stage MC for safe walk home
             if (stalkerAI != null)

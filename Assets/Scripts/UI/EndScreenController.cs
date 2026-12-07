@@ -92,6 +92,7 @@ namespace RealNightTerrors.UI
 
         private void HandlePlayAgain()
         {
+            AudioManager.Instance?.PlayClick();
             if (gameManager != null)
             {
                 gameManager.RestartCurrentScene();
@@ -100,6 +101,7 @@ namespace RealNightTerrors.UI
 
         private void HandleMainMenu()
         {
+            AudioManager.Instance?.PlayClick();
             if (gameManager != null)
             {
                 gameManager.ReturnToMainMenu();

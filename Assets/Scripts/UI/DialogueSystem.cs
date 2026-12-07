@@ -1,4 +1,5 @@
 using System;
+using RealNightTerrors.Core;
 using RealNightTerrors.Player;
 using TMPro;
 using UnityEngine;
@@ -73,6 +74,7 @@ namespace RealNightTerrors.UI
             if (inputBlockTimer <= 0f &&
                 (Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return) || Input.GetMouseButtonDown(0)))
             {
+                AudioManager.Instance?.PlayDialogueAdvance();
                 if (isTyping)
                 {
                     CompleteCurrentLine();

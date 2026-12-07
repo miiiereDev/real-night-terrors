@@ -1,4 +1,5 @@
 using System.Collections;
+using RealNightTerrors.Core;
 using TMPro;
 using UnityEngine;
 
@@ -88,6 +89,7 @@ namespace RealNightTerrors.UI
                 if (elapsed >= minWaitSeconds &&
                     (Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return) || Input.GetMouseButtonDown(0)))
                 {
+                    AudioManager.Instance?.PlayDialogueAdvance();
                     break;
                 }
 
