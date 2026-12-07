@@ -30,17 +30,22 @@ namespace RealNightTerrors.UI
         [SerializeField] private ObjectiveRouteStage[] routeStages;
 
         [Header("Path & Dash Settings")]
-        [SerializeField] private float pathHeightOffset = 0.12f;
+        [SerializeField] private float pathHeightOffset = 0.09f;
         [SerializeField] private float uvScrollSpeed = 1.6f;
         [SerializeField] private float dashTilingPerMeter = 0.55f;
         [SerializeField] private float waypointSkipDistance = 1.6f;
+        [SerializeField] private float maxSegmentSubdivisionLength = 2.5f;
 
-        private readonly List<Vector3> activePoints = new List<Vector3>(16);
+        private readonly List<Vector3> rawPoints = new List<Vector3>(16);
+        private readonly List<Vector3> activePoints = new List<Vector3>(48);
         private Material pathMaterialInstance;
         private float uvOffset;
 
         private void Awake()
         {
+            // Ensure +Z faces straight UP (+Y) so LineAlignment.TransformZ faces the cameras above
+            transform.rotation = Quaternion.Euler(90f, 0f, 0f);
+
             if (pathLine == null)
             {
                 pathLine = GetComponent<LineRenderer>();
@@ -49,6 +54,10 @@ namespace RealNightTerrors.UI
             if (pathLine != null && pathLine.sharedMaterial != null)
             {
                 pathMaterialInstance = new Material(pathLine.sharedMaterial);
+                if (pathMaterialInstance.HasProperty("_Cull"))
+                {
+                    pathMaterialInstance.SetFloat("_Cull", 0f);
+                }
                 pathLine.material = pathMaterialInstance;
             }
         }
@@ -201,6 +210,7 @@ namespace RealNightTerrors.UI
 
         private void BuildTrimmedPath(Vector3 playerPos, Transform[] rawWaypoints)
         {
+            rawPoints.Clear();
             activePoints.Clear();
 
             var validWaypoints = new List<Vector3>(rawWaypoints.Length);
@@ -208,7 +218,7 @@ namespace RealNightTerrors.UI
             {
                 if (rawWaypoints[i] != null)
                 {
-                    validWaypoints.Add(ElevatePoint(rawWaypoints[i].position));
+                    validWaypoints.Add(rawWaypoints[i].position);
                 }
             }
 
@@ -217,17 +227,17 @@ namespace RealNightTerrors.UI
                 return;
             }
 
-            Vector3 startPoint = ElevatePoint(playerPos);
-            activePoints.Add(startPoint);
+            rawPoints.Add(playerPos);
 
             if (validWaypoints.Count == 1)
             {
-                activePoints.Add(validWaypoints[0]);
+                rawPoints.Add(validWaypoints[0]);
+                SubdivideAndConformToGround(rawPoints, activePoints);
                 return;
             }
 
             // Find the closest point along the ordered route segments in XZ
-            Vector2 pXZ = new Vector2(startPoint.x, startPoint.z);
+            Vector2 pXZ = new Vector2(playerPos.x, playerPos.z);
             int bestSeg = 0;
             float bestT = 0f;
             float bestDistSqr = float.MaxValue;
@@ -258,32 +268,83 @@ namespace RealNightTerrors.UI
 
             if (bestSeg == 0 && bestT <= 0.01f)
             {
-                if (HorizontalDistance(startPoint, validWaypoints[0]) > waypointSkipDistance)
+                if (HorizontalDistance(playerPos, validWaypoints[0]) > waypointSkipDistance)
                 {
-                    activePoints.Add(validWaypoints[0]);
+                    rawPoints.Add(validWaypoints[0]);
                 }
             }
-            else if (HorizontalDistance(startPoint, bestProj) > 0.75f &&
+            else if (HorizontalDistance(playerPos, bestProj) > 0.75f &&
                      HorizontalDistance(bestProj, validWaypoints[nextIndex]) > 0.75f)
             {
-                activePoints.Add(bestProj);
+                rawPoints.Add(bestProj);
             }
 
             if (nextIndex < validWaypoints.Count - 1 &&
-                HorizontalDistance(startPoint, validWaypoints[nextIndex]) < waypointSkipDistance)
+                HorizontalDistance(playerPos, validWaypoints[nextIndex]) < waypointSkipDistance)
             {
                 nextIndex++;
             }
 
             for (int i = nextIndex; i < validWaypoints.Count; i++)
             {
-                activePoints.Add(validWaypoints[i]);
+                rawPoints.Add(validWaypoints[i]);
+            }
+
+            SubdivideAndConformToGround(rawPoints, activePoints);
+        }
+
+        private void SubdivideAndConformToGround(List<Vector3> source, List<Vector3> dest)
+        {
+            if (source.Count == 0)
+            {
+                return;
+            }
+
+            float stepLen = Mathf.Max(0.5f, maxSegmentSubdivisionLength);
+            dest.Add(ConformPoint(source[0]));
+
+            for (int i = 0; i < source.Count - 1; i++)
+            {
+                Vector3 a = source[i];
+                Vector3 b = source[i + 1];
+                float dist = HorizontalDistance(a, b);
+                int subdivisions = Mathf.Max(1, Mathf.CeilToInt(dist / stepLen));
+
+                for (int s = 1; s <= subdivisions; s++)
+                {
+                    float t = (float)s / subdivisions;
+                    Vector3 sample = Vector3.Lerp(a, b, t);
+                    dest.Add(ConformPoint(sample));
+                }
             }
         }
 
-        private Vector3 ElevatePoint(Vector3 point)
+        private Vector3 ConformPoint(Vector3 point)
         {
-            return new Vector3(point.x, Mathf.Max(point.y, 0.02f) + pathHeightOffset, point.z);
+            float groundY = SampleWalkableGroundY(point);
+            return new Vector3(point.x, groundY + pathHeightOffset, point.z);
+        }
+
+        private static float SampleWalkableGroundY(Vector3 worldPos)
+        {
+            Vector3 origin = new Vector3(worldPos.x, 3.0f, worldPos.z);
+            RaycastHit[] hits = Physics.RaycastAll(origin, Vector3.down, 6.0f, ~0, QueryTriggerInteraction.Ignore);
+
+            float bestY = float.MinValue;
+            for (int i = 0; i < hits.Length; i++)
+            {
+                Collider col = hits[i].collider;
+                if (col == null) continue;
+                if (col.CompareTag("Player") || col.CompareTag("Stalker") || col.CompareTag("NPC")) continue;
+                if (hits[i].point.y > 1.2f) continue;
+
+                if (hits[i].point.y > bestY)
+                {
+                    bestY = hits[i].point.y;
+                }
+            }
+
+            return bestY > float.MinValue ? bestY : Mathf.Max(worldPos.y, 0.02f);
         }
 
         private static float HorizontalDistance(Vector3 a, Vector3 b)

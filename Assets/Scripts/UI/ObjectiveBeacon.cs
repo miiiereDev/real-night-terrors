@@ -47,6 +47,15 @@ namespace RealNightTerrors.UI
             {
                 beaconVisualRoot.SetActive(false);
             }
+
+            if (groundRingTransform != null)
+            {
+                Renderer r = groundRingTransform.GetComponent<Renderer>();
+                if (r != null && r.material != null && r.material.HasProperty("_Cull"))
+                {
+                    r.material.SetFloat("_Cull", 0f);
+                }
+            }
         }
 
         private void LateUpdate()
@@ -74,7 +83,8 @@ namespace RealNightTerrors.UI
                 beaconVisualRoot.SetActive(true);
             }
 
-            transform.position = new Vector3(target.position.x, 0f, target.position.z);
+            float groundY = SampleWalkableGroundY(target.position);
+            transform.position = new Vector3(target.position.x, groundY, target.position.z);
 
             if (groundRingTransform != null)
             {
@@ -89,6 +99,28 @@ namespace RealNightTerrors.UI
                 floatingMarkerTransform.localPosition = new Vector3(0f, y, 0f);
                 floatingMarkerTransform.Rotate(0f, rotateSpeed * Time.deltaTime, 0f, Space.Self);
             }
+        }
+
+        private static float SampleWalkableGroundY(Vector3 worldPos)
+        {
+            Vector3 origin = new Vector3(worldPos.x, 3.0f, worldPos.z);
+            RaycastHit[] hits = Physics.RaycastAll(origin, Vector3.down, 6.0f, ~0, QueryTriggerInteraction.Ignore);
+
+            float bestY = float.MinValue;
+            for (int i = 0; i < hits.Length; i++)
+            {
+                Collider col = hits[i].collider;
+                if (col == null) continue;
+                if (col.CompareTag("Player") || col.CompareTag("Stalker") || col.CompareTag("NPC")) continue;
+                if (hits[i].point.y > 1.2f) continue;
+
+                if (hits[i].point.y > bestY)
+                {
+                    bestY = hits[i].point.y;
+                }
+            }
+
+            return bestY > float.MinValue ? bestY : 0f;
         }
 
         private bool ShouldDisplayBeacon()

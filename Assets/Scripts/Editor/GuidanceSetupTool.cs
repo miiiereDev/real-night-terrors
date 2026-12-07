@@ -105,10 +105,10 @@ namespace RealNightTerrors.Editor
                 "Stage_4_HomeSafeZone",
                 new (string name, Vector3 pos)[]
                 {
-                    ("WP_1_PoliceExit_ToSidewalk", new Vector3(-66.5f, 0.05f, 64.0f)),
-                    ("WP_2_NorthSidewalk_Mid1", new Vector3(-66.5f, 0.05f, 80.0f)),
-                    ("WP_3_NorthSidewalk_Mid2", new Vector3(-66.5f, 0.05f, 98.0f)),
-                    ("WP_4_HomeApproach", new Vector3(-71.8f, 0.05f, 102.5f)),
+                    ("WP_1_PoliceExit_WestSidewalk", new Vector3(-78.5f, 0.05f, 64.0f)),
+                    ("WP_2_WestSidewalk_Mid1", new Vector3(-78.5f, 0.05f, 80.0f)),
+                    ("WP_3_WestSidewalk_Mid2", new Vector3(-78.5f, 0.05f, 96.0f)),
+                    ("WP_4_HomeApproach", new Vector3(-78.5f, 0.05f, 104.0f)),
                     ("WP_5_HomeSafeGoal", FlattenGoal(homeTrigger.transform.position))
                 });
 
@@ -255,6 +255,7 @@ namespace RealNightTerrors.Editor
 
             if (mat.HasProperty("_Surface")) mat.SetFloat("_Surface", 1f);
             if (mat.HasProperty("_Blend")) mat.SetFloat("_Blend", 0f);
+            if (mat.HasProperty("_Cull")) mat.SetFloat("_Cull", 0f);
             if (mat.HasProperty("_SrcBlend")) mat.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
             if (mat.HasProperty("_DstBlend")) mat.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
             if (mat.HasProperty("_ZWrite")) mat.SetFloat("_ZWrite", 0f);
@@ -322,8 +323,8 @@ namespace RealNightTerrors.Editor
         {
             GameObject lineObj = new GameObject("DashedPathLine");
             lineObj.transform.SetParent(guidanceRoot, false);
-            // Rotate -90 on X so TransformZ (+Z) points straight up, laying the LineRenderer flat on the ground
-            lineObj.transform.rotation = Quaternion.Euler(-90f, 0f, 0f);
+            // Rotate +90 on X so TransformZ (+Z) points straight up, laying the LineRenderer flat facing cameras above
+            lineObj.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
             lineObj.layer = 0; // Visible to both Main Camera and MinimapCamera
 
             LineRenderer lr = lineObj.AddComponent<LineRenderer>();
