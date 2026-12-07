@@ -62,6 +62,8 @@ namespace RealNightTerrors.Core
         public StalkerAI StalkerAI => stalkerAI;
         public GameTimer GameTimer => gameTimer;
         public TimerHUD TimerHUD => timerHUD;
+        public DialogueSystem DialogueSystem => dialogueSystem;
+        public PhoneUIController PhoneUIController => phoneUIController;
 
         public event Action<GameState> OnStateChanged;
         public event Action<string> OnGameLost;
@@ -167,6 +169,25 @@ namespace RealNightTerrors.Core
                     return CurrentState == GameState.SafeWalkHome;
                 default:
                     return false;
+            }
+        }
+
+        public Transform GetActiveObjectiveTarget()
+        {
+            switch (CurrentState)
+            {
+                case GameState.WalkingSuspicion:
+                    if (!hasCompletedSuspicion && suspicionTrigger != null)
+                    {
+                        return suspicionTrigger.transform;
+                    }
+                    return streetCrossTrigger != null ? streetCrossTrigger.transform : null;
+                case GameState.StreetCrossed:
+                    return localStoreTrigger != null ? localStoreTrigger.transform : null;
+                case GameState.SafeWalkHome:
+                    return homeSafeZoneTrigger != null ? homeSafeZoneTrigger.transform : null;
+                default:
+                    return null;
             }
         }
 

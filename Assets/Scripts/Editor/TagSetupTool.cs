@@ -81,10 +81,78 @@ namespace RealNightTerrors.Editor
                 AssetDatabase.SaveAssets();
             }
 
+            int layerIndex = EnsureLayer(tagManager, "MinimapIcon", preferredIndex: 6);
+
             if (logResult || addedCount > 0)
             {
-                Debug.Log($"[TagSetupTool] Gameplay tags synced ({addedCount} added). Custom tags: Stalker, NPC, SafeZone, StoryTrigger (+ built-in Player).");
+                Debug.Log($"[TagSetupTool] Gameplay tags synced ({addedCount} added) and MinimapIcon layer ready at index {layerIndex}. Custom tags: Stalker, NPC, SafeZone, StoryTrigger (+ built-in Player).");
             }
+        }
+
+        public static int EnsureMinimapIconLayer()
+        {
+            Object[] tagManagerAssets = AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/TagManager.asset");
+            if (tagManagerAssets == null || tagManagerAssets.Length == 0)
+            {
+                Debug.LogError("[TagSetupTool] Could not load ProjectSettings/TagManager.asset.");
+                return -1;
+            }
+
+            SerializedObject tagManager = new SerializedObject(tagManagerAssets[0]);
+            return EnsureLayer(tagManager, "MinimapIcon", preferredIndex: 6);
+        }
+
+        private static int EnsureLayer(SerializedObject tagManager, string layerName, int preferredIndex)
+        {
+            int existingLayer = LayerMask.NameToLayer(layerName);
+            if (existingLayer != -1)
+            {
+                return existingLayer;
+            }
+
+            SerializedProperty layersProp = tagManager.FindProperty("layers");
+            if (layersProp == null || !layersProp.isArray)
+            {
+                Debug.LogError("[TagSetupTool] Could not find 'layers' property on TagManager.");
+                return -1;
+            }
+
+            for (int i = 0; i < layersProp.arraySize; i++)
+            {
+                if (layersProp.GetArrayElementAtIndex(i).stringValue == layerName)
+                {
+                    return i;
+                }
+            }
+
+            int targetIndex = -1;
+            if (preferredIndex >= 6 && preferredIndex < layersProp.arraySize &&
+                string.IsNullOrEmpty(layersProp.GetArrayElementAtIndex(preferredIndex).stringValue))
+            {
+                targetIndex = preferredIndex;
+            }
+            else
+            {
+                for (int i = 6; i < layersProp.arraySize; i++)
+                {
+                    if (string.IsNullOrEmpty(layersProp.GetArrayElementAtIndex(i).stringValue))
+                    {
+                        targetIndex = i;
+                        break;
+                    }
+                }
+            }
+
+            if (targetIndex == -1)
+            {
+                Debug.LogError($"[TagSetupTool] No free layer slots available for '{layerName}'.");
+                return -1;
+            }
+
+            layersProp.GetArrayElementAtIndex(targetIndex).stringValue = layerName;
+            tagManager.ApplyModifiedProperties();
+            AssetDatabase.SaveAssets();
+            return targetIndex;
         }
     }
 }
