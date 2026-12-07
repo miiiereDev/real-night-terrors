@@ -191,6 +191,21 @@ namespace RealNightTerrors.Core
             }
         }
 
+        public StoryBeatId? GetActiveObjectiveBeat()
+        {
+            switch (CurrentState)
+            {
+                case GameState.WalkingSuspicion:
+                    return !hasCompletedSuspicion ? StoryBeatId.Suspicion : StoryBeatId.StreetCross;
+                case GameState.StreetCrossed:
+                    return StoryBeatId.LocalStore;
+                case GameState.SafeWalkHome:
+                    return StoryBeatId.HomeSafeZone;
+                default:
+                    return null;
+            }
+        }
+
         public void HandleStoryTrigger(StoryBeatId beatId)
         {
             switch (beatId)
