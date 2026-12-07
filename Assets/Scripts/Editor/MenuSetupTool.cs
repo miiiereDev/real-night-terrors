@@ -51,6 +51,58 @@ namespace RealNightTerrors.Editor
             Debug.Log("[MenuSetupTool] ScreenFader, EndScreen_Canvas (Win/Lose), and Assets/Scenes/MainMenu.unity built. Press Ctrl+S to save SampleScene.");
         }
 
+        [MenuItem("Tools/Real Night Terrors/9 - Add MainMenu Background Slot")]
+        public static void AddMainMenuBackgroundSlotMenu()
+        {
+            if (AssetDatabase.AssetPathToGUID(MainMenuScenePath) == string.Empty)
+            {
+                Debug.LogError("[MenuSetupTool] Assets/Scenes/MainMenu.unity not found. Run '4 - Build Menus, Fader & End Screens' first.");
+                return;
+            }
+
+            Scene activeScene = SceneManager.GetActiveScene();
+            bool alreadyInMainMenu = activeScene.path == MainMenuScenePath;
+            Scene menuScene = alreadyInMainMenu
+                ? activeScene
+                : EditorSceneManager.OpenScene(MainMenuScenePath, OpenSceneMode.Additive);
+
+            GameObject canvasObj = null;
+            foreach (GameObject root in menuScene.GetRootGameObjects())
+            {
+                if (root.name == "MainMenu_Canvas")
+                {
+                    canvasObj = root;
+                    break;
+                }
+            }
+
+            if (canvasObj == null)
+            {
+                Debug.LogError("[MenuSetupTool] Could not find MainMenu_Canvas in MainMenu.unity.");
+                if (!alreadyInMainMenu)
+                {
+                    EditorSceneManager.CloseScene(menuScene, true);
+                    SceneManager.SetActiveScene(activeScene);
+                }
+                return;
+            }
+
+            EnsureMainMenuBackgroundImage(canvasObj.transform);
+
+            if (alreadyInMainMenu)
+            {
+                EditorSceneManager.MarkSceneDirty(menuScene);
+                Debug.Log("[MenuSetupTool] Added MainMenu_BackgroundImage inside MainMenu_Canvas. Select it and drop any Sprite (2D and UI) into Image -> Source Image, then Ctrl+S.");
+            }
+            else
+            {
+                EditorSceneManager.SaveScene(menuScene);
+                EditorSceneManager.CloseScene(menuScene, true);
+                SceneManager.SetActiveScene(activeScene);
+                Debug.Log("[MenuSetupTool] Added and saved MainMenu_BackgroundImage in MainMenu.unity. Open MainMenu.unity -> MainMenu_Canvas/MainMenu_BackgroundImage to drop in a custom Sprite.");
+            }
+        }
+
         private static ScreenFader BuildScreenFaderCanvas()
         {
             Transform uiRoot = GetOrCreateUIRoot();
@@ -247,6 +299,7 @@ namespace RealNightTerrors.Editor
             esObj.AddComponent<InputSystemUIInputModule>();
 
             GameObject canvasObj = CreateCanvas("MainMenu_Canvas", null, sortingOrder: 0);
+            EnsureMainMenuBackgroundImage(canvasObj.transform);
 
             // MAIN PANEL
             GameObject mainPanel = CreateUIObject("MainPanel", canvasObj.transform);
@@ -359,6 +412,29 @@ namespace RealNightTerrors.Editor
             EditorSceneManager.SaveScene(menuScene, MainMenuScenePath);
             EditorSceneManager.CloseScene(menuScene, true);
             SceneManager.SetActiveScene(returnScene);
+        }
+
+        private static void EnsureMainMenuBackgroundImage(Transform canvasTransform)
+        {
+            Transform existing = canvasTransform.Find("MainMenu_BackgroundImage");
+            GameObject bgObj = existing != null ? existing.gameObject : CreateUIObject("MainMenu_BackgroundImage", canvasTransform);
+            bgObj.transform.SetAsFirstSibling();
+
+            RectTransform rect = bgObj.GetComponent<RectTransform>();
+            Stretch(rect, 0f, 0f, 0f, 0f);
+
+            Image img = bgObj.GetComponent<Image>() ?? bgObj.AddComponent<Image>();
+            img.raycastTarget = false;
+            img.preserveAspect = false;
+            if (img.sprite == null)
+            {
+                img.color = new Color(1f, 1f, 1f, 0f);
+            }
+
+            if (bgObj.GetComponent<MenuBackgroundImage>() == null)
+            {
+                bgObj.AddComponent<MenuBackgroundImage>();
+            }
         }
 
         private static Transform GetOrCreateUIRoot()
