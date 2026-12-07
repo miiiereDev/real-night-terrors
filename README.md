@@ -330,6 +330,20 @@ If the yellow dashed sidewalk line gets too close to a curb, lamppost, or buildi
 4. Keep the first and last goal waypoints (`*Goal`) lined up with their `StoryTrigger` positions, and do not delete waypoints without removing the empty slot on `ObjectivePathGuide`.
 5. Press **`Ctrl + S`** to save.
 
+### E. Setup on External Hard Drive & School Defense Prep
+
+If you are moving this project onto an external hard drive to present on a school computer, follow these three steps at home before your defense:
+
+1. **Extract and Open ONCE at Home While Online:**
+   - After downloading the project ZIP, extract it into a short, simple folder path on your external hard drive (for example, `E:\RealNightTerrors\`).
+   - Open the project once in **Unity Hub** at home while connected to Wi-Fi before bringing the drive to school.
+   - Because the downloaded ZIP leaves out the large `Library/` cache folder to keep the download small, Unity needs **2 to 5 minutes** on the very first launch to rebuild `Library/` and verify packages. Once it finishes loading and you save (`Ctrl + S`) on the hard drive, opening it on a school PC will be fast and will work completely offline.
+2. **Unity Version Requirement:**
+   - This project was built on **Unity 6 (`6000.3.14f1`)**. Always make sure the computer running the project uses Unity 6 (`6000.3.14f1`) — opening it on a school PC with an older Unity version (such as Unity 2021 or 2022) can cause compatibility warnings, missing package errors, or broken UI layouts.
+3. **Export a Standalone `.exe` Backup Before Defense:**
+   - After finishing any visual, speed, or audio tweaks at home, create a standalone Windows build by clicking **`File -> Build Profiles -> Build`** (or `File -> Build Settings -> Build`) and saving it into a separate `DemoBuild/` folder on the same external hard drive (for example, `E:\DemoBuild\`).
+   - That way, if the school PC's Unity Editor is slow, offline, or missing Unity 6 during your defense, you can still launch the full-screen game in two seconds directly by double-clicking the `.exe`.
+
 ---
 
 ### DO NOT TOUCH (To Avoid Breaking the Game)
