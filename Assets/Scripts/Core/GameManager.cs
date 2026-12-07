@@ -35,6 +35,7 @@ namespace RealNightTerrors.Core
         [SerializeField] private Transform storeWomanTransform;
         [SerializeField] private GameObject policeNpcObject;
         [SerializeField] private float crosswalkCenterX = -41.0f;
+        [SerializeField] private Vector3 safeWalkHomeSpawnPos = new Vector3(-78.5f, 0.35f, 64.0f);
 
         [Header("Story Triggers")]
         [SerializeField] private StoryTrigger suspicionTrigger;
@@ -605,7 +606,7 @@ namespace RealNightTerrors.Core
 
             if (playerController != null)
             {
-                playerController.TeleportTo(new Vector3(-71.8f, 0.05f, 60.0f), Quaternion.identity);
+                playerController.TeleportTo(safeWalkHomeSpawnPos, Quaternion.identity);
             }
 
             followCamera?.AlignBehindTarget();
