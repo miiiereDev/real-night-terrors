@@ -20,15 +20,20 @@ namespace RealNightTerrors.AI
     [RequireComponent(typeof(NavMeshAgent))]
     public class StalkerAI : MonoBehaviour
     {
-        [Header("Target & Animation")]
+        [Header("Target & Animation (Auto-Assigned)")]
+        [Tooltip("The MAIN CHARACTER transform that the Stalker follows.")]
         [SerializeField] private Transform targetPlayer;
         [SerializeField] private Animator animator;
         [SerializeField] private string isWalkingBoolParam = "IsWalking";
 
-        [Header("Movement & Catch")]
+        [Header("Stalker Speed & Catch Settings (Safe to Tweak)")]
+        [Tooltip("Stalker walking speed in meters per second. Keep slightly slower than Player Walk Speed (3.2) so evasion is fair.")]
         [SerializeField] private float stalkSpeed = 2.65f;
+        [Tooltip("Distance in meters at which the Stalker catches the player and triggers the Lose Screen.")]
         [SerializeField] private float catchDistance = 1.25f;
+        [Tooltip("How often (in seconds) the Stalker recalculates its path toward the player.")]
         [SerializeField] private float destinationUpdateInterval = 0.2f;
+        [Tooltip("How smoothly the Stalker turns toward his walking direction.")]
         [SerializeField] private float rotationSpeed = 8f;
 
         private NavMeshAgent agent;

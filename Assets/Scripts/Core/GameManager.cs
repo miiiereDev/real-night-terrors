@@ -18,26 +18,34 @@ namespace RealNightTerrors.Core
     {
         public static GameManager Instance { get; private set; }
 
-        [Header("Core References")]
+        [Header("Core References (Do Not Unassign)")]
+        [Tooltip("Main player movement controller on MAIN CHARACTER.")]
         [SerializeField] private PlayerController playerController;
+        [Tooltip("Follow camera script on Main Camera.")]
         [SerializeField] private FollowCamera followCamera;
+        [Tooltip("Stalker AI script on Stalker_NPC.")]
         [SerializeField] private StalkerAI stalkerAI;
+        [Tooltip("Countdown timer component controlling how long the player has to reach safety.")]
         [SerializeField] private GameTimer gameTimer;
         [SerializeField] private TimerHUD timerHUD;
         [SerializeField] private ObjectiveHUD objectiveHUD;
 
-        [Header("Story & UI References")]
+        [Header("Story & Cutscene References")]
         [SerializeField] private DialogueSystem dialogueSystem;
         [SerializeField] private PhoneUIController phoneUIController;
         [SerializeField] private ScreenFader screenFader;
+        [Tooltip("Static camera angle framing the Store Woman NPC conversation.")]
         [SerializeField] private Transform storeDialogueCamAnchor;
+        [Tooltip("Static camera angle framing the Police Officer conversation.")]
         [SerializeField] private Transform policeDialogueCamAnchor;
         [SerializeField] private Transform storeWomanTransform;
         [SerializeField] private GameObject policeNpcObject;
+        [Tooltip("World X coordinate marking the middle of the main road for street-crossing detection.")]
         [SerializeField] private float crosswalkCenterX = -41.0f;
+        [Tooltip("Sidewalk position outside the police station where the player starts the Safe Walk Home.")]
         [SerializeField] private Vector3 safeWalkHomeSpawnPos = new Vector3(-78.5f, 0.35f, 64.0f);
 
-        [Header("Story Triggers")]
+        [Header("Story Triggers (In Order)")]
         [SerializeField] private StoryTrigger suspicionTrigger;
         [SerializeField] private StoryTrigger streetCrossTrigger;
         [SerializeField] private StoryTrigger localStoreTrigger;
@@ -242,6 +250,7 @@ namespace RealNightTerrors.Core
             phoneUIController?.HideImmediate();
             screenFader?.SetAlphaImmediate(0f);
             AudioManager.Instance?.SetPoliceRadioActive(false);
+            AudioManager.Instance?.PlayLoseSfx();
             playerController?.SetMovementLocked(true);
             stalkerAI?.HoldPosition();
             gameTimer?.PauseTimer();
@@ -271,6 +280,7 @@ namespace RealNightTerrors.Core
             SetState(GameState.Won);
             SetObjective(string.Empty);
             AudioManager.Instance?.SetPoliceRadioActive(false);
+            AudioManager.Instance?.PlayWinSfx();
 
             playerController?.SetMovementLocked(true);
             gameTimer?.StopTimer();

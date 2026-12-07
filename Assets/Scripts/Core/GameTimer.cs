@@ -9,7 +9,10 @@ namespace RealNightTerrors.Core
     /// </summary>
     public class GameTimer : MonoBehaviour
     {
+        [Header("Countdown Timer Settings (Safe to Tweak)")]
+        [Tooltip("Total time in seconds before the player loses (180 = 3 minutes). Pauses automatically during cutscenes and phone overlay.")]
         [SerializeField] private float durationSeconds = 180f;
+        [Tooltip("Leave unchecked so the timer waits until the opening Exposition dialogue finishes before starting.")]
         [SerializeField] private bool startOnAwake = false;
 
         public float DurationSeconds => durationSeconds;

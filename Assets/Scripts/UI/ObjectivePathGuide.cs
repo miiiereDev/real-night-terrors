@@ -26,14 +26,20 @@ namespace RealNightTerrors.UI
         [SerializeField] private Transform playerTransform;
         [SerializeField] private LineRenderer pathLine;
 
-        [Header("Waypoint Routes")]
+        [Header("Waypoint Routes (Ordered Per Objective)")]
+        [Tooltip("Ordered sidewalk and crosswalk points for each story stage. Tweak positions under RNT_Guidance/PathWaypoints.")]
         [SerializeField] private ObjectiveRouteStage[] routeStages;
 
-        [Header("Path & Dash Settings")]
+        [Header("Path & Dash Settings (Safe to Tweak)")]
+        [Tooltip("Height above the sidewalk/road surface to prevent flickering (0.09 works cleanly on sidewalks and crosswalks).")]
         [SerializeField] private float pathHeightOffset = 0.09f;
+        [Tooltip("How fast the dashes scroll forward toward the active objective.")]
         [SerializeField] private float uvScrollSpeed = 1.6f;
+        [Tooltip("How many dashes appear per meter along the sidewalk path.")]
         [SerializeField] private float dashTilingPerMeter = 0.55f;
+        [Tooltip("Distance at which an upcoming corner waypoint is smoothly trimmed ahead of the player.")]
         [SerializeField] private float waypointSkipDistance = 1.6f;
+        [Tooltip("Maximum distance between ground-height sample points so the line hugs raised curbs smoothly.")]
         [SerializeField] private float maxSegmentSubdivisionLength = 2.5f;
 
         private readonly List<Vector3> rawPoints = new List<Vector3>(16);

@@ -10,20 +10,28 @@ namespace RealNightTerrors.Player
     [RequireComponent(typeof(CharacterController))]
     public class PlayerController : MonoBehaviour
     {
-        [Header("Movement")]
+        [Header("Player Movement (Safe to Tweak)")]
+        [Tooltip("Normal walking speed in meters per second.")]
         [SerializeField] private float walkSpeed = 3.2f;
+        [Tooltip("Faster walking speed while holding Left or Right Shift.")]
         [SerializeField] private float briskWalkSpeed = 4.6f;
+        [Tooltip("How quickly the character turns toward the movement direction.")]
         [SerializeField] private float rotationSpeed = 12f;
+        [Tooltip("Downward gravity keeping the character grounded on sidewalks and roads.")]
         [SerializeField] private float gravity = -20f;
 
         [Header("Animation")]
+        [Tooltip("Animator controlling Stand and Walk clips.")]
         [SerializeField] private Animator animator;
         [SerializeField] private string isWalkingBoolParam = "IsWalking";
         [SerializeField] private string legacyIntParam = "femaleInteger";
+        [Tooltip("Playback speed of the Walk animation during normal walking.")]
         [SerializeField] private float walkAnimSpeed = 1.0f;
+        [Tooltip("Playback speed of the Walk animation while holding Shift.")]
         [SerializeField] private float briskAnimSpeed = 1.35f;
 
-        [Header("References")]
+        [Header("References (Auto-Assigned)")]
+        [Tooltip("Main Camera transform used for camera-relative WASD movement.")]
         [SerializeField] private Transform cameraTransform;
 
         private CharacterController controller;

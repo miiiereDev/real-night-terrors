@@ -20,27 +20,50 @@ namespace RealNightTerrors.Core
         [SerializeField] private AudioSource sfxSource;
         [SerializeField] private AudioSource policeRadioSource;
 
-        [Header("Audio Clips")]
+        [Header("Audio Clips (Drag & Drop Replacement Sounds Here)")]
+        [Tooltip("Looping background night ambience for both Main Menu and Gameplay.")]
         [SerializeField] private AudioClip nightAmbienceClip;
+        [Tooltip("Looping heartbeat sound that gets louder and faster as the Stalker gets closer.")]
         [SerializeField] private AudioClip heartbeatClip;
+        [Tooltip("Short click sound played on menu buttons and dialogue advances.")]
         [SerializeField] private AudioClip clickClip;
+        [Tooltip("Notification chime played when the 2D Phone opens or shares live location.")]
         [SerializeField] private AudioClip phoneNotifClip;
+        [Tooltip("Phone dialing sound played when the woman at the store calls the police.")]
         [SerializeField] private AudioClip dialClip;
+        [Tooltip("Police walkie-talkie chirp played when officers arrive and escort the suspect.")]
         [SerializeField] private AudioClip walkieTalkieClip;
+        [Tooltip("Soft radio static bed played underneath the police arrival and escort narration.")]
         [SerializeField] private AudioClip radioStaticClip;
 
-        [Header("Ambience Tuning")]
+        [Header("Optional End-Screen Audio Clips (Leave Empty if Unused)")]
+        [Tooltip("Optional sound played when reaching Home safely (Win Screen). Leave empty if not needed.")]
+        [SerializeField] private AudioClip winSfxClip;
+        [Tooltip("Optional sound played on the Lose Screen. Leave empty if not needed.")]
+        [SerializeField] private AudioClip loseSfxClip;
+
+        [Header("Ambience Volume Tuning")]
+        [Tooltip("Night ambience volume while walking down the street.")]
         [SerializeField] private float ambienceGameplayVolume = 0.42f;
+        [Tooltip("Reduced ambience volume while reading dialogue or using the phone.")]
         [SerializeField] private float ambienceDuckedVolume = 0.26f;
+        [Tooltip("Night ambience volume on the Main Menu.")]
         [SerializeField] private float ambienceMenuVolume = 0.35f;
 
         [Header("Heartbeat Tension Tuning")]
+        [Tooltip("Quietest heartbeat volume when the Stalker is far away.")]
         [SerializeField] private float heartbeatMinVolume = 0.08f;
+        [Tooltip("Loudest heartbeat volume when the Stalker is very close or time is nearly up.")]
         [SerializeField] private float heartbeatMaxVolume = 0.85f;
+        [Tooltip("Soft heartbeat volume kept during the Store and Phone scenes.")]
         [SerializeField] private float heartbeatCutsceneVolume = 0.14f;
+        [Tooltip("Distance (meters) where heartbeat reaches maximum intensity.")]
         [SerializeField] private float heartbeatNearDistance = 4.0f;
+        [Tooltip("Distance (meters) where heartbeat fades down to its quietest level.")]
         [SerializeField] private float heartbeatFarDistance = 26.0f;
+        [Tooltip("Slowest heartbeat playback speed.")]
         [SerializeField] private float heartbeatMinPitch = 0.95f;
+        [Tooltip("Fastest heartbeat playback speed when danger is close.")]
         [SerializeField] private float heartbeatMaxPitch = 1.24f;
 
         [Header("One-Shot & Radio Volumes")]
@@ -50,6 +73,7 @@ namespace RealNightTerrors.Core
         [SerializeField] private float phoneNotifVolume = 0.85f;
         [SerializeField] private float dialVolume = 0.80f;
         [SerializeField] private float walkieTalkieVolume = 0.85f;
+        [SerializeField] private float endScreenSfxVolume = 0.85f;
         [SerializeField] private float fadeSpeed = 2.5f;
 
         private bool policeRadioActive;
@@ -127,6 +151,16 @@ namespace RealNightTerrors.Core
         public void PlayWalkieTalkie()
         {
             PlayOneShot(walkieTalkieClip, walkieTalkieVolume);
+        }
+
+        public void PlayWinSfx()
+        {
+            PlayOneShot(winSfxClip, endScreenSfxVolume);
+        }
+
+        public void PlayLoseSfx()
+        {
+            PlayOneShot(loseSfxClip, endScreenSfxVolume);
         }
 
         public void SetPoliceRadioActive(bool active)
